@@ -34,21 +34,27 @@ class StagesAndLimitsTest extends TestCase
     {
         $rules = [
             'stages' => 'array',
-            'stages.*' => 'nullable|array|max:' . WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE,
-            'stages.*.*.content' => 'nullable|array|max:' . WhatNowRepository::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE,
+            'stages.*' => [
+                'nullable',
+                'array',
+                WhatNowRepository::publishedKeyMessagesLimitRule(),
+                WhatNowRepository::supportingMessagesLimitRule(),
+            ],
+            'stages.*.*.published' => 'sometimes|boolean',
+            'stages.*.*.content' => 'nullable|array',
         ];
 
-        // 10 safety tips with 5 supporting messages each -> passes
+        // 10 published safety tips with 5 supporting messages each -> passes
         $validPayload = [
             'stages' => [
-                'before' => array_fill(0, 10, ['title' => 'Tip', 'content' => ['a', 'b', 'c', 'd', 'e']]),
+                'before' => array_fill(0, 10, ['title' => 'Tip', 'published' => true, 'content' => ['a', 'b', 'c', 'd', 'e']]),
                 'during' => array_fill(0, 1, ['title' => 'During tip', 'content' => ['a']]),
                 'after' => array_fill(0, 1, ['title' => 'After tip', 'content' => ['a']]),
             ],
         ];
         $this->assertFalse(Validator::make($validPayload, $rules)->fails());
 
-        // 11 safety tips -> fails
+        // 11 safety tips without explicit published flag (defaults to true) -> fails
         $tooManyTips = [
             'stages' => [
                 'before' => array_fill(0, 11, ['title' => 'Tip', 'content' => ['a']]),
@@ -56,11 +62,33 @@ class StagesAndLimitsTest extends TestCase
         ];
         $this->assertTrue(Validator::make($tooManyTips, $rules)->fails());
 
-        // 6 supporting messages -> fails
+        // 24 migrated safety tips where 10 are published and 14 are kept unpublished -> passes
+        $migratedPayload = [
+            'stages' => [
+                'before' => array_merge(
+                    array_fill(0, 10, ['title' => 'Published Tip', 'published' => true, 'content' => ['a', 'b']]),
+                    array_fill(0, 14, ['title' => 'Preserved Draft Tip', 'published' => false, 'content' => ['1', '2', '3', '4', '5', '6']])
+                ),
+            ],
+        ];
+        $this->assertFalse(Validator::make($migratedPayload, $rules)->fails());
+
+        // 24 migrated safety tips where 11 are marked published -> fails
+        $migratedOverPublishedLimit = [
+            'stages' => [
+                'before' => array_merge(
+                    array_fill(0, 11, ['title' => 'Published Tip', 'published' => true, 'content' => ['a']]),
+                    array_fill(0, 13, ['title' => 'Preserved Draft Tip', 'published' => false, 'content' => ['a']])
+                ),
+            ],
+        ];
+        $this->assertTrue(Validator::make($migratedOverPublishedLimit, $rules)->fails());
+
+        // 6 supporting messages on a published safety tip -> fails
         $tooManySupporting = [
             'stages' => [
                 'after' => [
-                    ['title' => 'Tip', 'content' => ['1', '2', '3', '4', '5', '6']],
+                    ['title' => 'Tip', 'published' => true, 'content' => ['1', '2', '3', '4', '5', '6']],
                 ],
             ],
         ];

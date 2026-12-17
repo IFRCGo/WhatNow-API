@@ -88,7 +88,8 @@ class WhatNowTranslationRepository implements WhatNowTranslationRepositoryInterf
                                 foreach ($content as $message) {
                                     $keyMessage = $this->keyMessageRepository->create([
                                         'entities_stage_id' => $stage->id,
-                                        'title' => $message['title'], 
+                                        'title' => $message['title'],
+                                        'published' => array_key_exists('published', $message) ? (bool) $message['published'] : true,
                                     ]);
                                     
                                     foreach ($message['content'] as $supportMessage) {

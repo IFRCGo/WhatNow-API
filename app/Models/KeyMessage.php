@@ -31,7 +31,11 @@ class KeyMessage extends Model
      *
      * @var array
      */
-    protected $fillable = ['entities_stage_id', 'title'];
+    protected $fillable = ['entities_stage_id', 'title', 'published'];
+
+    protected $casts = [
+        'published' => 'boolean',
+    ];
 
     /**
      * Model validation rules

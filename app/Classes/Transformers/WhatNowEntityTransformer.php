@@ -124,17 +124,32 @@ class WhatNowEntityTransformer extends TransformerAbstract
 						$stage->load('keyMessages');
 						$keyMessages = $stage->keyMessages;
 
+						if (! $this->unpublished) {
+							$keyMessages = $keyMessages
+								->filter(function ($keyMessage) {
+									return $keyMessage->published !== false;
+								})
+								->take(WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE)
+								->values();
+						}
+
 						foreach ($keyMessages as $keyMessage) {
 							$keyMessage->load('supportingMessages');
 						}
 
 						$stages[$stage->stage] = $keyMessages->map(function($keyMessage) {
-							return [
+							$item = [
 								'title' => $keyMessage->title,
 								'content' => $keyMessage->supportingMessages->map(function($supportingMessage) {
 									return $supportingMessage->content;
 								})->toArray()
 							];
+
+							if ($this->unpublished) {
+								$item['published'] = $keyMessage->published !== false;
+							}
+
+							return $item;
 						})->toArray();
 					}
 				}
