@@ -553,6 +553,15 @@ class WhatNowController extends Controller
                 'translations.*.lang' => 'alpha|size:2',
                 'translations.*.title' => 'string',
                 'translations.*.description' => 'string',
+                'translations.*.stages' => 'nullable|array',
+                'translations.*.stages.*' => [
+                    'nullable',
+                    'array',
+                    \App\Classes\Repositories\WhatNowRepository::publishedKeyMessagesLimitRule(),
+                    \App\Classes\Repositories\WhatNowRepository::supportingMessagesLimitRule(),
+                ],
+                'translations.*.stages.*.*.published' => 'sometimes|boolean',
+                'translations.*.stages.*.*.content' => 'nullable|array',
             ]);
         } catch (ValidationException $e) {
             $errors = collect($e->errors());
@@ -700,6 +709,15 @@ class WhatNowController extends Controller
                 'translations.*.lang' => 'alpha|size:2',
                 'translations.*.title' => 'string',
                 'translations.*.description' => 'string',
+                'translations.*.stages' => 'nullable|array',
+                'translations.*.stages.*' => [
+                    'nullable',
+                    'array',
+                    \App\Classes\Repositories\WhatNowRepository::publishedKeyMessagesLimitRule(),
+                    \App\Classes\Repositories\WhatNowRepository::supportingMessagesLimitRule(),
+                ],
+                'translations.*.stages.*.*.published' => 'sometimes|boolean',
+                'translations.*.stages.*.*.content' => 'nullable|array',
             ]);
         } catch (ValidationException $e) {
             Log::info($e->getMessage());
@@ -816,6 +834,14 @@ class WhatNowController extends Controller
                 'title' => 'string',
                 'description' => 'string',
                 'stages' => 'array',
+                'stages.*' => [
+                    'nullable',
+                    'array',
+                    \App\Classes\Repositories\WhatNowRepository::publishedKeyMessagesLimitRule(),
+                    \App\Classes\Repositories\WhatNowRepository::supportingMessagesLimitRule(),
+                ],
+                'stages.*.*.published' => 'sometimes|boolean',
+                'stages.*.*.content' => 'nullable|array',
             ]);
         } catch (ValidationException $e) {
             return $e->getResponse();
@@ -922,6 +948,16 @@ class WhatNowController extends Controller
         $publish = $this->request->get('published');
 
         if ($publish === true) {
+            if ($this->translationExceedsPublishedMessageLimit($translation)) {
+                return response()->json([
+                    'status' => 422,
+                    'error_message' => 'Each stage may have at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE . ' published Safety Tip Messages.',
+                    'errors' => [
+                        'stages' => ['Each stage may have at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE . ' published Safety Tip Messages.'],
+                    ],
+                ], 422);
+            }
+
             $translation->publish();
         } else {
             $translation->revert();
@@ -974,7 +1010,21 @@ class WhatNowController extends Controller
         ]);
 
         try {
-            $this->wnTransRepo->publishTranslationsById($this->request->get('translationIds'));
+            $translationIds = $this->request->get('translationIds', []);
+            foreach ($translationIds as $translationId) {
+                $translation = $this->wnTransRepo->getTranslationById($translationId);
+                if ($this->translationExceedsPublishedMessageLimit($translation)) {
+                    return response()->json([
+                        'status' => 422,
+                        'error_message' => 'Each stage may have at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE . ' published Safety Tip Messages.',
+                        'errors' => [
+                            'stages' => ['Each stage may have at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE . ' published Safety Tip Messages.'],
+                        ],
+                    ], 422);
+                }
+            }
+
+            $this->wnTransRepo->publishTranslationsById($translationIds);
         } catch(\Exception $e) {
             return response()->json([
                 'status' => 500,
@@ -984,5 +1034,24 @@ class WhatNowController extends Controller
         }
 
         return response()->json(['success'], 200);
+    }
+
+    protected function translationExceedsPublishedMessageLimit(WhatNowEntityTranslation $translation): bool
+    {
+        $translation->loadMissing('stages.keyMessages');
+
+        foreach ($translation->stages as $stage) {
+            $publishedCount = $stage->keyMessages
+                ->filter(function ($keyMessage) {
+                    return $keyMessage->published !== false;
+                })
+                ->count();
+
+            if ($publishedCount > \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

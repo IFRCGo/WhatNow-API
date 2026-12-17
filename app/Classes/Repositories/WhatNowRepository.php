@@ -9,16 +9,67 @@ use Illuminate\Support\Facades\Log;
 class WhatNowRepository implements WhatNowRepositoryInterface
 {
     public const EVENT_STAGES = [
-        'warning',
-        'immediate',
-        'recover',
-        'anticipated',
+        'before',
+        'during',
+        'after',
         'assess_and_plan',
         'mitigate_risk',
         'prepare_to_respond',
-
-        
     ];
+
+    public const MAX_KEY_MESSAGES_PER_STAGE = 10;
+
+    public const MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE = 5;
+
+    public static function isMessagePublished($message): bool
+    {
+        if (! is_array($message) || ! array_key_exists('published', $message)) {
+            return true;
+        }
+
+        return filter_var($message['published'], FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public static function publishedKeyMessagesLimitRule(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            if (! is_array($value)) {
+                return;
+            }
+
+            $publishedCount = 0;
+            foreach ($value as $message) {
+                if (self::isMessagePublished($message)) {
+                    $publishedCount++;
+                }
+            }
+
+            if ($publishedCount > self::MAX_KEY_MESSAGES_PER_STAGE) {
+                $fail('Each stage may have at most ' . self::MAX_KEY_MESSAGES_PER_STAGE . ' published Safety Tip Messages.');
+            }
+        };
+    }
+
+    public static function supportingMessagesLimitRule(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            if (! is_array($value)) {
+                return;
+            }
+
+            foreach ($value as $message) {
+                if (! self::isMessagePublished($message)) {
+                    continue;
+                }
+
+                if (isset($message['content']) && is_array($message['content']) && count($message['content']) > self::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE) {
+                    $fail('Each published Safety Tip Message may contain at most ' . self::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE . ' supporting messages.');
+
+                    return;
+                }
+            }
+        };
+    }
 
     /**
      * @var WhatNowEntity
