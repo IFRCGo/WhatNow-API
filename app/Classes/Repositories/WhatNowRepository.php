@@ -9,16 +9,17 @@ use Illuminate\Support\Facades\Log;
 class WhatNowRepository implements WhatNowRepositoryInterface
 {
     public const EVENT_STAGES = [
-        'warning',
-        'immediate',
-        'recover',
-        'anticipated',
+        'before',
+        'during',
+        'after',
         'assess_and_plan',
         'mitigate_risk',
         'prepare_to_respond',
-
-        
     ];
+
+    public const MAX_KEY_MESSAGES_PER_STAGE = 10;
+
+    public const MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE = 5;
 
     /**
      * @var WhatNowEntity

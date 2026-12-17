@@ -553,6 +553,12 @@ class WhatNowController extends Controller
                 'translations.*.lang' => 'alpha|size:2',
                 'translations.*.title' => 'string',
                 'translations.*.description' => 'string',
+                'translations.*.stages' => 'nullable|array',
+                'translations.*.stages.*' => 'nullable|array|max:' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE,
+                'translations.*.stages.*.*.content' => 'nullable|array|max:' . \App\Classes\Repositories\WhatNowRepository::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE,
+            ], [
+                'translations.*.stages.*.max' => 'Each stage may contain at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE . ' Safety Tip Messages.',
+                'translations.*.stages.*.*.content.max' => 'Each Safety Tip Message may contain at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE . ' supporting messages.',
             ]);
         } catch (ValidationException $e) {
             $errors = collect($e->errors());
@@ -700,6 +706,12 @@ class WhatNowController extends Controller
                 'translations.*.lang' => 'alpha|size:2',
                 'translations.*.title' => 'string',
                 'translations.*.description' => 'string',
+                'translations.*.stages' => 'nullable|array',
+                'translations.*.stages.*' => 'nullable|array|max:' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE,
+                'translations.*.stages.*.*.content' => 'nullable|array|max:' . \App\Classes\Repositories\WhatNowRepository::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE,
+            ], [
+                'translations.*.stages.*.max' => 'Each stage may contain at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE . ' Safety Tip Messages.',
+                'translations.*.stages.*.*.content.max' => 'Each Safety Tip Message may contain at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE . ' supporting messages.',
             ]);
         } catch (ValidationException $e) {
             Log::info($e->getMessage());
@@ -816,6 +828,11 @@ class WhatNowController extends Controller
                 'title' => 'string',
                 'description' => 'string',
                 'stages' => 'array',
+                'stages.*' => 'nullable|array|max:' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE,
+                'stages.*.*.content' => 'nullable|array|max:' . \App\Classes\Repositories\WhatNowRepository::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE,
+            ], [
+                'stages.*.max' => 'Each stage may contain at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_KEY_MESSAGES_PER_STAGE . ' Safety Tip Messages.',
+                'stages.*.*.content.max' => 'Each Safety Tip Message may contain at most ' . \App\Classes\Repositories\WhatNowRepository::MAX_SUPPORTING_MESSAGES_PER_KEY_MESSAGE . ' supporting messages.',
             ]);
         } catch (ValidationException $e) {
             return $e->getResponse();

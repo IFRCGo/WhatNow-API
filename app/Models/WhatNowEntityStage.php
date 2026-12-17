@@ -11,12 +11,12 @@ class WhatNowEntityStage extends Model
 {
 	use HasFactory;
 	public static $stages = [
-		'mitigation',
-		'seasonalForecast',
-		'watch',
-		'warning',
-		'immediate',
-		'recover'
+		'before',
+		'during',
+		'after',
+		'assess_and_plan',
+		'mitigate_risk',
+		'prepare_to_respond',
 	];
 
 	/**
@@ -54,7 +54,7 @@ class WhatNowEntityStage extends Model
 	 */
 	protected $rules = [
 		'language_code' => 'required|string|between:2,10',
-		'stage' => 'string|max:10',
+		'stage' => 'string|max:30',
 	];
 
 	/**
